@@ -1,0 +1,28 @@
+services:
+  - type: worker
+    name: pump-monitor
+    runtime: python
+    buildCommand: pip install -r requirements.txt
+    startCommand: python main.py
+    plan: free
+    envVars:
+      - key: GEMINI_API_KEY
+        sync: false
+      - key: GEMINI_API_KEY_2
+        sync: false
+      - key: TELEGRAM_BOT_TOKEN
+        sync: false
+      - key: TELEGRAM_CHAT_ID
+        sync: false
+      - key: DISCORD_WEBHOOK_URL
+        sync: false
+      - key: DISCORD_WEBHOOK_EARLY
+        sync: false
+      - key: SCAN_INTERVAL_MINUTES
+        value: "9"
+      - key: PUMP_SCORE_THRESHOLD
+        value: "60"
+      - key: EARLY_BLOOMER_THRESHOLD
+        value: "75"
+      - key: ENABLE_HISTORY_DB
+        value: "true"
