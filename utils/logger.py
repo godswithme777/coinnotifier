@@ -1,3 +1,4 @@
+from __future__ import annotations
 """
 Logging setup — colored console output + rotating file logs.
 Windows-compatible: forces UTF-8 encoding to support emojis.

@@ -1,3 +1,4 @@
+from __future__ import annotations
 """
 Crypto Pump Catalyst Monitor v1.0
 

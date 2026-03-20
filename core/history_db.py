@@ -1,3 +1,4 @@
+from __future__ import annotations
 """
 HistoryDB — Supabase (PostgreSQL) persistence layer.
 
@@ -294,7 +295,7 @@ class HistoryDB:
         """, rows)
         logger.debug(f"Logged {len(rows)} scan results to DB")
 
-    async def log_alert(self, candidate: PumpCandidate, channels: list[str]):
+    async def log_alert(self, candidate: PumpCandidate, channels: List[str]):
         m        = candidate.market_signal
         whale    = getattr(candidate, '_whale_signal', None)
         tg_sigs  = getattr(candidate, '_telegram_signals', [])

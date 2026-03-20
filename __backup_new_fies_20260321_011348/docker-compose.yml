@@ -1,0 +1,18 @@
+version: "3.9"
+
+services:
+  pump_monitor:
+    build: .
+    container_name: pump_monitor
+    restart: unless-stopped
+    env_file:
+      - .env
+    volumes:
+      - ./data:/app/data         # SQLite DB persists here
+      - ./exports:/app/exports   # CSV exports persist here
+      - ./logs:/app/logs         # Log files persist here
+    logging:
+      driver: "json-file"
+      options:
+        max-size: "10m"
+        max-file: "3"

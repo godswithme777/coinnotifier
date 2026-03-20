@@ -1,3 +1,4 @@
+from __future__ import annotations
 """
 BinanceMonitor — two-tier candidate detection.
 
@@ -25,7 +26,7 @@ logger = setup_logger("binance")
 
 # ── Pure math helpers ──────────────────────────────────────────────────────
 
-def _ewma(values: list[float], span: int) -> list[float]:
+def _ewma(values: List[float], span: int) -> List[float]:
     if not values:
         return []
     alpha = 2.0 / (span + 1)
@@ -34,7 +35,7 @@ def _ewma(values: list[float], span: int) -> list[float]:
         result.append(alpha * v + (1 - alpha) * result[-1])
     return result
 
-def _compute_rsi(closes: list[float], period: int = 14) -> float:
+def _compute_rsi(closes: List[float], period: int = 14) -> float:
     if len(closes) < period + 1:
         return 50.0
     deltas = [closes[i] - closes[i-1] for i in range(1, len(closes))]
@@ -45,7 +46,7 @@ def _compute_rsi(closes: list[float], period: int = 14) -> float:
         return 100.0
     return round(100 - (100 / (1 + avg_gain / avg_loss)), 2)
 
-def _compute_macd(closes: list[float], fast=12, slow=26, signal=9):
+def _compute_macd(closes: List[float], fast=12, slow=26, signal=9):
     if len(closes) < slow + signal:
         return 0.0, 0.0, 0.0
     ema_fast = _ewma(closes, fast)
@@ -56,13 +57,13 @@ def _compute_macd(closes: list[float], fast=12, slow=26, signal=9):
     signal_line = _ewma(macd_line, signal)
     return round(macd_line[-1], 8), round(signal_line[-1], 8), round(macd_line[-1] - signal_line[-1], 8)
 
-def _compute_ewma_baseline(volumes: list[float], span: int = 20) -> float:
+def _compute_ewma_baseline(volumes: List[float], span: int = 20) -> float:
     if not volumes:
         return 0.0
     ewma = _ewma(volumes, span)
     return ewma[-1] if ewma else 0.0
 
-def _compute_obv(closes: list[float], volumes: list[float]) -> tuple[str, bool]:
+def _compute_obv(closes: List[float], volumes: List[float]) -> Tuple[str, bool]:
     """
     OBV trend + divergence detection.
     divergence=True means OBV rising while price flat/down = accumulation signal.
@@ -103,7 +104,7 @@ def _compute_ewma_vol_combined(volumes, closes, span=20) -> float:
     vol = math.sqrt(sum((r-mean_r)**2 for r in returns) / len(returns))
     return round(ewma_baseline * (1 + vol * 2), 4)
 
-def _compute_zscore(value: float, values: list[float]) -> float:
+def _compute_zscore(value: float, values: List[float]) -> float:
     if len(values) < 3:
         return 0.0
     mean = sum(values) / len(values)
@@ -127,7 +128,7 @@ class BinanceMonitor:
             )
         return self._session
 
-    async def get_pump_candidates(self) -> list[CoinSignal]:
+    async def get_pump_candidates(self) -> List[CoinSignal]:
         """
         Two-tier detection:
           Tier 1 — large caps  (MIN_VOLUME=$500K) → scored by Key 1
@@ -303,7 +304,7 @@ class BinanceMonitor:
         """True if coin's move is not just riding BTC's wave."""
         return abs(s.price_change_pct_24h - self._btc_change_pct) > 2.0
 
-    def _filter_large_caps(self, signals: list[CoinSignal]) -> list[CoinSignal]:
+    def _filter_large_caps(self, signals: List[CoinSignal]) -> List[CoinSignal]:
         """
         Tier 1 filter — standard pre-pump conditions.
         ✅ Volume spike (EWMA×vol OR Z-score≥2)
@@ -340,7 +341,7 @@ class BinanceMonitor:
         ), reverse=True)
         return candidates
 
-    def _filter_early_bloomers(self, signals: list[CoinSignal]) -> list[CoinSignal]:
+    def _filter_early_bloomers(self, signals: List[CoinSignal]) -> List[CoinSignal]:
         """
         Tier 2 filter — early accumulation phase detection.
         Stricter spike requirement + OBV divergence required.

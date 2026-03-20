@@ -1,3 +1,4 @@
+from __future__ import annotations
 """
 WhaleDetector — detects large trades and order book imbalances.
 
@@ -63,7 +64,7 @@ class WhaleDetector:
             )
         return self._session
 
-    async def get_signals_for_coins(self, symbols: list[str]) -> dict[str, WhaleSignal]:
+    async def get_signals_for_coins(self, symbols: List[str]) -> Dict[str, WhaleSignal]:
         """
         Analyze top candidates for whale activity.
         Returns dict of symbol -> WhaleSignal (only if whale activity detected).

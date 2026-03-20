@@ -180,15 +180,28 @@ class HistoryDB:
 
     # ── Generic execute helpers ───────────────────────────────────────
 
+    def _pg_params(self, params: tuple) -> tuple:
+        """Pass params as-is to asyncpg (datetime objects are fine)."""
+        return params
+
+    def _sqlite_params(self, params: tuple) -> tuple:
+        """Convert datetime objects to ISO strings for SQLite."""
+        result = []
+        for p in params:
+            if isinstance(p, datetime):
+                result.append(p.isoformat())
+            else:
+                result.append(p)
+        return tuple(result)
+
     async def _execute(self, sql: str, params: tuple = ()):
         """Run INSERT/UPDATE/DELETE."""
         if self._use_postgres and self._pg_pool:
-            # asyncpg uses $1,$2... placeholders
             pg_sql = self._to_pg_placeholders(sql)
             async with self._pg_pool.acquire() as conn:
-                await conn.execute(pg_sql, *params)
+                await conn.execute(pg_sql, *self._pg_params(params))
         else:
-            self._sqlite_conn.execute(sql, params)
+            self._sqlite_conn.execute(sql, self._sqlite_params(params))
             self._sqlite_conn.commit()
 
     async def _executemany(self, sql: str, rows: list):
@@ -206,20 +219,20 @@ class HistoryDB:
         if self._use_postgres and self._pg_pool:
             pg_sql = self._to_pg_placeholders(sql)
             async with self._pg_pool.acquire() as conn:
-                rows = await conn.fetch(pg_sql, *params)
+                rows = await conn.fetch(pg_sql, *self._pg_params(params))
                 return [dict(r) for r in rows]
         else:
-            rows = self._sqlite_conn.execute(sql, params).fetchall()
+            rows = self._sqlite_conn.execute(sql, self._sqlite_params(params)).fetchall()
             return [dict(r) for r in rows]
 
     async def _fetchone(self, sql: str, params: tuple = ()) -> Optional[dict]:
         if self._use_postgres and self._pg_pool:
             pg_sql = self._to_pg_placeholders(sql)
             async with self._pg_pool.acquire() as conn:
-                row = await conn.fetchrow(pg_sql, *params)
+                row = await conn.fetchrow(pg_sql, *self._pg_params(params))
                 return dict(row) if row else None
         else:
-            row = self._sqlite_conn.execute(sql, params).fetchone()
+            row = self._sqlite_conn.execute(sql, self._sqlite_params(params)).fetchone()
             return dict(row) if row else None
 
     def _to_pg_placeholders(self, sql: str) -> str:
@@ -240,7 +253,7 @@ class HistoryDB:
                                 whale_map: dict = None, telegram_map: dict = None):
         whale_map    = whale_map or {}
         telegram_map = telegram_map or {}
-        now = datetime.utcnow().isoformat()
+        now = datetime.utcnow()  # datetime object, not string
         rows = []
 
         for c in candidates:
@@ -295,7 +308,7 @@ class HistoryDB:
                 has_telegram, obv_divergence
             ) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)
         """, (
-            datetime.utcnow().isoformat(),
+            datetime.utcnow(),  # datetime object
             candidate.symbol,
             getattr(m, 'tier', 'large'),
             candidate.pump_score,
@@ -349,7 +362,7 @@ class HistoryDB:
     async def check_pending_outcomes(self, binance_base_url: str = "https://api.binance.com"):
         """Fetch prices for alerts awaiting outcome checks."""
         now = datetime.utcnow()
-        cutoff = (now - timedelta(hours=50)).isoformat()
+        cutoff = now - timedelta(hours=50)  # datetime object for PG
 
         pending = await self._fetchall("""
             SELECT id, symbol, price_at_alert, alerted_at,
@@ -393,7 +406,7 @@ class HistoryDB:
                     was_correct = 1 if peak_gain >= CORRECT_PCT else 0
                     updates["peak_pct_gain"]     = round(peak_gain, 2)
                     updates["was_correct"]        = was_correct
-                    updates["outcome_checked_at"] = now.isoformat()
+                    updates["outcome_checked_at"] = now  # datetime object
                     label = "✅ CORRECT" if was_correct else "❌ MISSED"
                     logger.info(f"📊 Outcome: {symbol} {label} (peak={peak_gain:+.1f}%)")
 
@@ -423,7 +436,7 @@ class HistoryDB:
     # ── CSV Export ────────────────────────────────────────────────────
 
     async def export_csv(self, days: int = 14) -> Path:
-        since = (datetime.utcnow() - timedelta(days=days)).isoformat()
+        since = datetime.utcnow() - timedelta(days=days)  # datetime object for PG
         rows  = await self._fetchall("""
             SELECT alerted_at, symbol, tier, pump_score,
                    price_at_alert, confirmation_label,
@@ -501,13 +514,17 @@ class HistoryDB:
             logger.info(f"🗑  Cleaned {total} old records (SQLite)")
 
     async def _cleanup_old_records_pg(self):
-        cutoff = (datetime.utcnow() - timedelta(days=HISTORY_DAYS)).isoformat()
-        total = 0
+        cutoff = datetime.utcnow() - timedelta(days=HISTORY_DAYS)
         for table, col in [("scan_results","scanned_at"),
                             ("alerts","alerted_at"), ("daily_summary","date")]:
-            row = await self._fetchone(f"DELETE FROM {table} WHERE {col} < $1", (cutoff,))
-            # asyncpg returns rowcount differently
-        logger.info(f"🗑  Supabase cleanup complete (>{HISTORY_DAYS} days old)")
+            try:
+                async with self._pg_pool.acquire() as conn:
+                    await conn.execute(
+                        f"DELETE FROM {table} WHERE {col} < $1", cutoff
+                    )
+            except Exception as e:
+                logger.debug(f"Cleanup {table}: {e}")
+        logger.info(f"Supabase cleanup complete (>{HISTORY_DAYS} days old)")
 
     def run_daily_cleanup(self):
         if not self._use_postgres:
@@ -525,7 +542,7 @@ class HistoryDB:
     # ── Read helpers ──────────────────────────────────────────────────
 
     async def get_alert_hit_rate(self, days: int = 7) -> dict:
-        since = (datetime.utcnow() - timedelta(days=days)).isoformat()
+        since = datetime.utcnow() - timedelta(days=days)  # datetime object for PG
         row   = await self._fetchone("""
             SELECT
                 COUNT(*) as total,
@@ -551,7 +568,7 @@ class HistoryDB:
                 "avg_4h_pct": 0, "avg_24h_pct": 0, "avg_peak_pct": 0}
 
     async def symbol_was_recently_alerted(self, symbol: str, hours: int = 1) -> bool:
-        since = (datetime.utcnow() - timedelta(hours=hours)).isoformat()
+        since = datetime.utcnow() - timedelta(hours=hours)  # datetime object for PG
         row   = await self._fetchone(
             "SELECT COUNT(*) as cnt FROM alerts WHERE symbol=? AND alerted_at>=?",
             (symbol, since)

@@ -1,3 +1,4 @@
+from __future__ import annotations
 """
 NewsMonitor — scrapes RSS feeds and classifies news strength.
 
@@ -137,7 +138,7 @@ class NewsMonitor:
             )
         return self._session
 
-    async def get_signals_for_coins(self, coins: list[str]) -> dict[str, list[NewsSignal]]:
+    async def get_signals_for_coins(self, coins: List[str]) -> Dict[str, list[NewsSignal]]:
         all_articles = await self._fetch_all_feeds()
         result = {}
         coin_set = {c.upper() for c in coins}
@@ -190,7 +191,7 @@ class NewsMonitor:
 
         return result
 
-    async def _fetch_all_feeds(self) -> list[dict]:
+    async def _fetch_all_feeds(self) -> List[dict]:
         tasks = [self._fetch_feed(url) for url in self.config.RSS_FEEDS]
         results = await asyncio.gather(*tasks, return_exceptions=True)
         articles = []
@@ -201,7 +202,7 @@ class NewsMonitor:
         articles.sort(key=lambda a: a.get("minutes_ago", 999))
         return articles
 
-    async def _fetch_feed(self, url: str) -> list[dict]:
+    async def _fetch_feed(self, url: str) -> List[dict]:
         if url in self._cache:
             ts, items = self._cache[url]
             if (datetime.utcnow() - ts).seconds < self._cache_ttl:
@@ -259,11 +260,11 @@ class NewsMonitor:
         pattern = r'\b' + re.escape(coin) + r'\b'
         return bool(re.search(pattern, text_upper))
 
-    def _extract_keywords(self, text: str) -> list[str]:
+    def _extract_keywords(self, text: str) -> List[str]:
         text_lower = text.lower()
         return [kw for kw in ALL_PUMP_KEYWORDS if kw in text_lower]
 
-    def get_breaking_news(self, news_map: dict) -> dict[str, list]:
+    def get_breaking_news(self, news_map: dict) -> Dict[str, list]:
         """
         Returns only strength-4/5 news from last 60 minutes.
         Used by scheduler for triple-confirmation fast-track.

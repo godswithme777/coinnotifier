@@ -1,3 +1,4 @@
+from __future__ import annotations
 """
 TelegramMonitor — reads public pump channels directly using Telethon.
 
@@ -151,7 +152,7 @@ class TelegramMonitor:
 
     # ── Main interface ────────────────────────────────────────────────────
 
-    async def get_signals_for_coins(self, coins: list[str]) -> dict[str, list[TelegramSignal]]:
+    async def get_signals_for_coins(self, coins: List[str]) -> Dict[str, list[TelegramSignal]]:
         """
         Read recent messages from all configured pump channels.
         Match against monitored coins and return signals.
@@ -160,7 +161,7 @@ class TelegramMonitor:
             return {}
 
         coin_set = {c.upper() for c in coins}
-        result: dict[str, list[TelegramSignal]] = {}
+        result: Dict[str, list[TelegramSignal]] = {}
 
         # Fetch messages from all channels concurrently
         tasks = [
@@ -208,7 +209,7 @@ class TelegramMonitor:
 
     # ── Channel fetching ──────────────────────────────────────────────────
 
-    async def _fetch_channel(self, channel: str) -> list[dict]:
+    async def _fetch_channel(self, channel: str) -> List[dict]:
         """
         Fetch recent messages from a public channel.
         Uses cache to avoid re-fetching every scan.
@@ -259,7 +260,7 @@ class TelegramMonitor:
 
     # ── Text processing ───────────────────────────────────────────────────
 
-    def _extract_coins(self, text: str, monitored: set[str]) -> list[str]:
+    def _extract_coins(self, text: str, monitored: Set[str]) -> List[str]:
         """Extract coin tickers from message text that match monitored coins."""
         text_upper = text.upper()
         found = set()
@@ -276,11 +277,11 @@ class TelegramMonitor:
 
         return list(found)
 
-    def _extract_keywords(self, text: str) -> list[str]:
+    def _extract_keywords(self, text: str) -> List[str]:
         text_lower = text.lower()
         return [kw for kw in PUMP_KEYWORDS if kw in text_lower]
 
-    def _calc_confidence(self, keywords: list[str], text: str) -> str:
+    def _calc_confidence(self, keywords: List[str], text: str) -> str:
         """
         high   = strong trigger word OR 3+ keywords
         medium = 2 keywords

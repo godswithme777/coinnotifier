@@ -1,3 +1,4 @@
+from __future__ import annotations
 """
 SocialMonitor — uses Grok (xAI) as the primary social intelligence engine.
 
@@ -63,7 +64,7 @@ class SocialMonitor:
             )
         return self._session
 
-    async def get_signals_for_coins(self, coins: list[str]) -> dict[str, list[SocialSignal]]:
+    async def get_signals_for_coins(self, coins: List[str]) -> Dict[str, list[SocialSignal]]:
         result = {}
 
         grok_coins = coins[:25] if self.config.GROK_API_KEY else []

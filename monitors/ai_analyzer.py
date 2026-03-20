@@ -1,3 +1,4 @@
+from __future__ import annotations
 """
 GeminiAnalyzer — dual-key, dual-tier AI scoring pipeline.
 
@@ -80,7 +81,7 @@ class GeminiAnalyzer:
             self._session = aiohttp.ClientSession(timeout=aiohttp.ClientTimeout(total=30))
         return self._session
 
-    async def analyze_batch(self, candidates: list[PumpCandidate]) -> list[PumpCandidate]:
+    async def analyze_batch(self, candidates: List[PumpCandidate]) -> List[PumpCandidate]:
         """
         Route candidates to the right key based on tier.
         Check for triple confirmation before sending to AI.

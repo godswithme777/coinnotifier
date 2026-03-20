@@ -1,3 +1,4 @@
+from __future__ import annotations
 """
 Configuration loader — reads from .env or environment variables.
 """

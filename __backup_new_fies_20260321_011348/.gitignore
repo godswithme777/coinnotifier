@@ -1,0 +1,15 @@
+# Secrets — never commit these
+.env
+
+# Telethon session — your Telegram login credential, keep safe
+*.session
+*.session-journal
+
+# Generated at runtime
+data/
+exports/
+logs/
+__pycache__/
+*.pyc
+*.pyo
+.DS_Store

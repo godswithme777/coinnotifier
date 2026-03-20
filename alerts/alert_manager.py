@@ -1,3 +1,4 @@
+from __future__ import annotations
 """
 AlertManager — tier-aware alert templates.
 
@@ -26,7 +27,7 @@ class AlertManager:
     def __init__(self, config: Config):
         self.config = config
         self._session: Optional[aiohttp.ClientSession] = None
-        self._alerted: dict[str, datetime] = {}
+        self._alerted: Dict[str, datetime] = {}
         self._COOLDOWN_MINUTES = 30
 
     async def _get_session(self) -> aiohttp.ClientSession:
@@ -36,7 +37,7 @@ class AlertManager:
             )
         return self._session
 
-    async def send_alerts(self, candidates: list[PumpCandidate]):
+    async def send_alerts(self, candidates: List[PumpCandidate]):
         fresh = []
         now = datetime.utcnow()
         for c in candidates:

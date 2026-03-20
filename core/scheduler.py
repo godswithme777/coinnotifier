@@ -1,3 +1,4 @@
+from __future__ import annotations
 """
 PumpMonitorScheduler — orchestrates all data sources every N minutes.
 
@@ -41,7 +42,7 @@ class PumpMonitorScheduler:
         self.ai      = GeminiAnalyzer(config)
         self.alerts  = AlertManager(config)
 
-        self._streaks: dict[str, ScoreStreak] = {}
+        self._streaks: Dict[str, ScoreStreak] = {}
         self.db = HistoryDB(config.DATABASE_URL) if config.ENABLE_HISTORY_DB else None
         self._last_cleanup_date: str = ""   # track daily cleanup
 
@@ -223,7 +224,7 @@ class PumpMonitorScheduler:
             candidates.append(candidate)
         return candidates
 
-    def _update_streaks(self, scored: list[PumpCandidate]):
+    def _update_streaks(self, scored: List[PumpCandidate]):
         """Update in-memory streak tracker for each scored candidate."""
         for c in scored:
             if c.symbol not in self._streaks:
